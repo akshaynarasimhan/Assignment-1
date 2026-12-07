@@ -15,6 +15,9 @@ jobs:
   run-ep-engine:
     name: Fetch News, Detect Signals & Send Email
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write   # needed by the keep-alive step below
     defaults:
       run:
         working-directory: ep-signal-engine/backend
@@ -39,3 +42,13 @@ jobs:
           RESEND_API_KEY: ${{ secrets.EP_ALERTS_RESEND_KEY }}
           ALERT_EMAIL: lakshaynarasimhan@gmail.com
         run: python run_digest.py
+
+      # GitHub auto-disables scheduled workflows after 60 days without repo
+      # activity (this happened on 2026-07-27). Re-enabling via the API on each
+      # run resets that timer, so the schedule keeps running indefinitely.
+      - name: Keep schedule alive
+        if: always()
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/ep-signal-morning-digest.yml/enable"
